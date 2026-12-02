@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Κρυοθεραπεία – Το παιχνίδι</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@800;900&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--cy:#00a9ec;--cy2:#0094d0;--bl:#0b5fb8;--ye:#ffd22e;--rd:#e3262e;--ink:#101820;--ok:#1a9a4a}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 'Fira Sans',system-ui,sans-serif;color:var(--ink);min-height:100vh;
+ background:repeating-conic-gradient(from 0deg at 50% 18%,var(--cy) 0 7deg,var(--cy2) 7deg 14deg) fixed}
+h1,h2,h3{font-family:'Fira Sans Extra Condensed','Arial Narrow',sans-serif;font-weight:900;margin:0;line-height:1.05}
+h1{font-size:clamp(2.4rem,9vw,4.2rem);color:var(--ye);text-transform:uppercase;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink)}
+h2{font-size:1.7rem}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+.panel{background:#fff;border:3px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:18px;margin:16px 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+button,.btn{font:600 1rem 'Fira Sans',sans-serif;background:var(--ye);color:var(--ink);border:3px solid var(--ink);border-radius:6px;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:3px 3px 0 var(--ink)}
+button:hover,.btn:hover{background:#ffe066}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--rd);outline-offset:2px}
+button.alt{background:#fff}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{text-align:left;padding:14px;background:#fff;display:block;width:100%}
+.card b{font:900 1.4rem 'Fira Sans Extra Condensed',sans-serif;display:block}
+.card small{display:block;font-weight:400;margin-top:4px}
+.stars{color:var(--rd);letter-spacing:2px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;background:#fff}
+.opt.good{background:#b8f0c8}.opt.bad{background:#ffc4c4}
+.msg{padding:10px 12px;border-left:6px solid var(--bl);background:#eaf6fd;margin-top:12px}
+.msg.good{border-color:var(--ok);background:#e3f8ea}.msg.bad{border-color:var(--rd);background:#fdeaea}
+label{display:block;font-weight:600;margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--rd)}
+select,input[type=text]{width:100%;font:inherit;padding:8px;border:3px solid var(--ink);border-radius:6px}
+svg,canvas{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:6px;background:#eaf6fd;touch-action:none}
+.count{background:var(--ink);color:#fff;border-radius:20px;padding:4px 14px;font-size:.95rem}
+dialog{border:3px solid var(--ink);border-radius:6px;padding:12px;width:min(720px,94vw)}
+dialog iframe{width:100%;aspect-ratio:16/9;border:0}
+#certwrap{display:none}
+@media print{body>*:not(#certwrap){display:none!important}#certwrap{display:block;text-align:center;padding:60px;border:8px double var(--bl)}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="dlg"><div class="bar"><b id="dt"></b><button class="alt" onclick="dlg.close();dv.innerHTML=''">Κλείσιμο</button></div><div id="dv"></div></dialog>
+<div id="certwrap"><h1 style="color:#0b5fb8;-webkit-text-stroke:0;text-shadow:none">Βεβαίωση</h1><p id="certtxt" style="font-size:1.6rem"></p></div>
+
+<script>
+/* ===== ΡΥΘΜΙΣΕΙΣ – αλλάξτε εδώ ===== */
+const BOOK_URL='https://read.bookcreator.com/6nF6A6TY4mgQ7I9LeuGGynSwAif1/UpuN8OAgSZaAGFdO3YxMAQ/EoO8LPVqSdCR8vLFEGIuZQ';
+const COUNTER_NS='stergiadou-cryotherapy';   // όνομα μετρητή επισκέψεων (ένα μοναδικό όνομα)
+/* ================================== */
+const $=id=>document.getElementById(id),app=$('app');
+let S={quiz:0,spray:0,mass:0,safe:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('cryo')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('cryo',JSON.stringify(S))}catch(e){}};
+const pct=()=>Math.round((S.quiz/10+S.spray/2+S.mass+S.safe/8)/4*100);
+let visits=null;
+(async()=>{try{const seen=sessionStorage.getItem('v');
+ const r=await fetch('https://api.counterapi.dev/v1/'+COUNTER_NS+'/visits'+(seen?'':'/up'));
+ const j=await r.json();sessionStorage.setItem('v','1');visits=j.count;const e=$('cnt');if(e)e.textContent='👁 '+visits+' επισκέψεις'}catch(e){}})();
+
+const head=back=>`<div class="bar"><h1>Κρυοθεραπεία</h1><span class="count" id="cnt">👁 ${visits??'…'} επισκέψεις</span></div>${back?'<p><button class="alt" onclick="home()">← Αρχική</button></p>':''}`;
+const stars=(n,t)=>'<span class="stars">'+'★'.repeat(n)+'☆'.repeat(t-n)+'</span>';
+
+function home(){
+ app.innerHTML=head()+`<div class="panel"><h2>Είσαι έτοιμος/η για πρώτες βοήθειες με κρύο;</h2>
+ <p>Παίξε τις αποστολές, μάθε πώς εφαρμόζεται σωστά η κρυοθεραπεία και πάρε βεβαίωση. Το παιχνίδι βασίζεται στο διαδραστικό βιβλίο.</p>
+ <div class="bar"><a class="btn" href="${BOOK_URL}" target="_blank" rel="noopener">📖 Διάβασε το βιβλίο</a><button class="alt" onclick="share()">🔗 Μοιράσου το παιχνίδι</button></div></div>
+ <div class="grid">
+ <button class="card" onclick="quiz()"><b>1. Κουίζ γνώσεων</b><small>10 ερωτήσεις</small>${stars(Math.round(S.quiz/10*3),3)}</button>
+ <button class="card" onclick="spray(0)"><b>2. Ψέκασε σωστά!</b><small>Απόσταση και γωνία</small>${stars(S.spray,2)}</button>
+ <button class="card" onclick="mass()"><b>3. Παγομάλαξη</b><small>Σχεδίασε τη σωστή κίνηση</small>${stars(S.mass,1)}</button>
+ <button class="card" onclick="safe()"><b>4. Ασφάλεια</b><small>Μπορεί ή όχι;</small>${stars(Math.round(S.safe/8*3),3)}</button>
+ <button class="card" onclick="vids()"><b>5. Βίντεο</b><small>Δες τις τεχνικές</small></button></div>
+ <div class="panel"><h2>Η πρόοδός σου: ${pct()}%</h2>
+ <label for="nm">Όνομα για τη βεβαίωση</label><input type="text" id="nm" placeholder="Γράψε το όνομά σου">
+ <p><button onclick="cert()">🏅 Εκτύπωση βεβαίωσης</button></p></div>`;
+}
+function share(){const u=location.href;if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>alert('Ο σύνδεσμος αντιγράφηκε!'),()=>prompt('Αντίγραψε:',u));else prompt('Αντίγραψε:',u)}
+function cert(){const n=($('nm').value||'Μαθητής/τρια').replace(/[<>]/g,'');
+ $('certtxt').innerHTML=`Ο/Η <b>${n}</b> ολοκλήρωσε το παιχνίδι «Κρυοθεραπεία» με επιτυχία <b>${pct()}%</b>.`;window.print()}
+
+/* ---------- 1. ΚΟΥΙΖ ---------- */
+const Q=[
+['Τι είναι η κρυοθεραπεία;',['Η θεραπευτική χρήση της ψύξης','Η θεραπευτική χρήση της θερμότητας','Η χρήση μόνο ψυκτικών σπρέι'],0,'Είναι η εφαρμογή ενός ψυχρού μέσου με αναλγητικούς ή θεραπευτικούς σκοπούς.'],
+['Ποια είναι η αρχική απόκριση του οργανισμού στη ψύξη;',['Τοπική αγγειοδιαστολή','Τοπική αγγειοσυστολή','Αύξηση της αιματικής ροής'],1,'Τα τριχοειδή συσπώνται, η αιματική ροή μειώνεται και προλαμβάνεται το μεγάλο οίδημα.'],
+['Κατά πόσο μειώνεται έως και ο μεταβολισμός για κάθε πτώση θερμοκρασίας κατά 16,7°C;',['3%','13%','30%'],1,'Έτσι μειώνονται οι ανάγκες των κυττάρων σε οξυγόνο.'],
+['Η μείωση 10°C στο δέρμα μειώνει την αγωγιμότητα των αισθητικών νεύρων κατά…',['33%','14%','5%'],0,'Τα κινητικά νεύρα μειώνονται κατά 14%.'],
+['Πόσο διατηρείται η επίδραση της παγοθεραπείας στο κατώφλι του πόνου;',['Έως 5 λεπτά','Έως 30 λεπτά','Έως 3 ώρες'],1,'Μετά τη θερμοθεραπεία έως 15 λεπτά.'],
+['Πώς τοποθετείται η σακούλα με πάγο;',['Κατευθείαν στο δέρμα','Πάνω σε υγρή πετσέτα, με επίδεσμο, για 20΄','Χωρίς επίδεσμο για 1 ώρα'],1,'Ο πάγος δεν τοποθετείται άμεσα στο δέρμα.'],
+['Ποια θερμοκρασία έχει το δινόλουτρο για μικρή περιοχή;',['13–18°C','20–25°C','30–35°C'],0,'Για μεγάλη περιοχή ή ολόκληρο το σώμα: 20–25°C.'],
+['Πόσο πρέπει να μείνουν τα επιθέματα gel στη ψυκτική μονάδα πριν τη χρήση;',['10 λεπτά','Τουλάχιστον 2 ώρες','Δεν χρειάζεται'],1,'Η θερμοκρασία διατήρησης είναι περίπου −5 έως −15°C.'],
+['Για ποια νόσο απαγορεύεται το σύστημα κρυοθεραπείας χωρίς ιατρική συμβουλή;',['Νόσος Raynaud','Συνάχι','Μυωπία'],0,'Απαγορεύεται και σε περιοχές με μειωμένη αισθητικότητα.'],
+['Σε ποια θερμοκρασία γίνεται η θαλασσοθεραπεία;',['5–10°C','32–39°C','50–60°C'],1,'Θερμοκρασίες ανθρώπινου οργανισμού· διαρκεί 12–20 ημέρες με ιατρική παρακολούθηση.']];
+let qi=0,qs=0;
+function quiz(){qi=0;qs=0;qq()}
+function qq(){
+ if(qi>=Q.length){S.quiz=Math.max(S.quiz,qs);save();app.innerHTML=head(1)+`<div class="panel"><h2>Σκορ: ${qs}/10</h2><p>${stars(Math.round(qs/10*3),3)}</p><button onclick="quiz()">Ξαναπαίξε</button></div>`;return}
+ const q=Q[qi];app.innerHTML=head(1)+`<div class="panel"><h3>Ερώτηση ${qi+1}/10</h3><p><b>${q[0]}</b></p>${q[1].map((o,i)=>`<button class="opt" onclick="qa(${i})">${o}</button>`).join('')}<div id="fb"></div></div>`}
+function qa(i){const q=Q[qi],bs=document.querySelectorAll('.opt');bs.forEach((b,j)=>{b.disabled=true;if(j==q[2])b.classList.add('good');else if(j==i)b.classList.add('bad')});
+ const ok=i==q[2];if(ok)qs++;$('fb').innerHTML=`<div class="msg ${ok?'good':'bad'}">${ok?'Μπράβο! ':'Όχι ακριβώς. '}${q[3]}</div><p><button onclick="qi++;qq()">Επόμενη →</button></p>`}
+
+/* ---------- 2. ΨΕΚΑΣΜΟΣ ---------- */
+const M=[{t:'Οξύς τραυματισμός: ψέκασε την περιοχή.',d:45,a:90,dir:0},{t:'Trigger point: αντιμετώπισε πόνο και διάταση.',d:45,a:45,dir:1}];
+let sm=0,sdone=[0,0];
+function spray(m){sm=m;
+ app.innerHTML=head(1)+`<div class="panel"><h2>Αποστολή ${m+1}/2</h2><p><b>${M[m].t}</b> Ρύθμισε απόσταση και γωνία και πάτα «Ψέκασε».</p>
+ <svg viewBox="0 -150 400 400" role="img" aria-label="Σπρέι και πόδι"><rect x="330" y="-150" width="70" height="400" rx="22" fill="#f2c9a0" stroke="#101820" stroke-width="3"/>
+ <circle id="fr" cx="330" cy="130" r="0" fill="#bfefff" stroke="#00a9ec" stroke-width="3" opacity=".9"/><polygon id="cone" fill="#7fdcff" opacity=".6"/>
+ <g id="can"><rect x="-50" y="-11" width="44" height="22" rx="4" fill="#0b5fb8" stroke="#101820" stroke-width="3"/><rect x="-6" y="-4" width="9" height="8" fill="#ffd22e" stroke="#101820" stroke-width="2"/></g></svg>
+ <label for="ds">Απόσταση: <b id="dv2">45</b> cm</label><input type="range" id="ds" min="10" max="80" value="45" oninput="sd()">
+ <label for="an">Γωνία προς το δέρμα: <b id="av">90</b>°</label><input type="range" id="an" min="10" max="90" value="90" oninput="sd()">
+ ${M[m].dir?`<label for="dr">Πώς κινείς το σπρέι;</label><select id="dr"><option value="">— διάλεξε —</option><option value="1">Σάρωση από την έκφυση προς την κατάφυση ή από το trigger point προς τον αναφερόμενο πόνο</option><option value="2">Ακίνητο στο ίδιο σημείο για πολλά δευτερόλεπτα</option><option value="3">Τυχαίες κυκλικές κινήσεις</option></select>`:''}
+ <p><button onclick="shoot()">💨 Ψέκασε!</button></p><div id="sf"></div></div>`;sd()}
+function sd(){const d=+$('ds').value,a=+$('an').value;$('dv2').textContent=d;$('av').textContent=a;
+ const r=a*Math.PI/180,L=d*3.4,tx=330,ty=130,cx=tx-Math.sin(r)*L,cy=ty-Math.cos(r)*L,dx=tx-cx,dy=ty-cy,n=Math.hypot(dx,dy),w=5+d*.3;
+ $('cone').setAttribute('points',`${cx},${cy} ${tx-dy/n*w},${ty+dx/n*w} ${tx+dy/n*w},${ty-dx/n*w}`);
+ $('can').setAttribute('transform',`translate(${cx} ${cy}) rotate(${Math.atan2(dy,dx)*180/Math.PI})`);$('fr').setAttribute('r',0)}
+function shoot(){const m=M[sm],d=+$('ds').value,a=+$('an').value,dok=Math.abs(d-m.d)<=6,aok=Math.abs(a-m.a)<=8,dirok=!m.dir||$('dr').value==1;
+ $('fr').setAttribute('r',dok&&aok?34:14);let t=[];
+ if(d<30)t.push('Πολύ κοντά: το δέρμα μπορεί να τραυματιστεί από το κρύο.');else if(d>60)t.push('Πολύ μακριά: χάνεται η ψυκτική δράση.');else if(!dok)t.push('Σχεδόν! Στόχος: περίπου 45 cm.');
+ if(!aok)t.push(m.a==90?'Ψέκασε σε ορθή γωνία (90°).':'Στα trigger points ψέκασε υπό γωνία 45°, για να μην ερεθιστεί και αντιδράσει περισσότερο η περιοχή.');
+ if(m.dir&&!dirok)t.push('Η διάταση ξεκινά καθώς ψύχεται η περιοχή από την έκφυση προς την κατάφυση.');
+ const ok=dok&&aok&&dirok;if(ok){sdone[sm]=1;S.spray=Math.max(S.spray,sdone[0]+sdone[1]);save()}
+ $('sf').innerHTML=`<div class="msg ${ok?'good':'bad'}">${ok?'Τέλειος ψεκασμός! ✅':t.join(' ')}</div>`+(ok?(sm==0?'<p><button onclick="spray(1)">Επόμενη αποστολή →</button></p>':'<p><button onclick="home()">Τέλος! Αρχική</button></p>'):'')}
+
+/* ---------- 3. ΠΑΓΟΜΑΛΑΞΗ ---------- */
+function mass(){app.innerHTML=head(1)+`<div class="panel"><h2>Παγομάλαξη</h2><p>Με το δάχτυλο ή το ποντίκι, κάνε <b>απαλούς κυκλικούς κύκλους</b>: ξεκίνα από τον εξωτερικό κύκλο και προχώρα προς το κέντρο (την τραυματισμένη περιοχή).</p>
+ <canvas id="cv" width="320" height="320" aria-label="Επιφάνεια σχεδίασης"></canvas><div id="mf"></div><p><button class="alt" onclick="mass()">Δοκίμασε ξανά</button></p></div>`;
+ const c=$('cv'),x=c.getContext('2d'),C=160,R=140;let pts=[],dn=false;
+ x.strokeStyle='#9fd8f2';x.lineWidth=2;[140,100,60,25].forEach(r=>{x.beginPath();x.arc(C,C,r,0,7);x.stroke()});x.fillStyle='#e3262e';x.beginPath();x.arc(C,C,7,0,7);x.fill();
+ const P=e=>{const b=c.getBoundingClientRect();return{x:(e.clientX-b.left)*320/b.width,y:(e.clientY-b.top)*320/b.height}};
+ c.onpointerdown=e=>{dn=true;pts=[P(e)];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!dn)return;const p=P(e),q=pts[pts.length-1];x.strokeStyle='#0b5fb8';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(q.x,q.y);x.lineTo(p.x,p.y);x.stroke();pts.push(p)};
+ c.onpointerup=()=>{if(!dn)return;dn=false;const n=pts.length;if(n<40){$('mf').innerHTML='<div class="msg bad">Κάνε μεγαλύτερη κίνηση.</div>';return}
+  const rs=pts.map(p=>Math.hypot(p.x-C,p.y-C));let sa=0,pa=Math.atan2(pts[0].y-C,pts[0].x-C);
+  pts.forEach(p=>{const a=Math.atan2(p.y-C,p.x-C);let d=a-pa;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;sa+=d;pa=a});
+  let inn=0,tot=0;for(let i=8;i<n;i++){tot++;if(rs[i]<rs[i-8]+2)inn++}
+  const ok=rs[0]>R*.6&&rs[n-1]<R*.3&&Math.abs(sa)>2*Math.PI*1.2&&inn/tot>.7;let m;
+  if(ok){S.mass=1;save();m='Σωστά! Κύκλοι από την περιφέρεια προς το κέντρο. Διάρκεια εφαρμογής: 10–20΄ ανάλογα με την περιοχή. Φυσιολογικές αισθήσεις: πάγωμα, τσίμπημα, κάψιμο, τοπική αναισθησία.'}
+  else if(rs[0]<=R*.6)m='Ξεκίνα από τον εξωτερικό κύκλο.';else if(rs[n-1]>=R*.3)m='Συνέχισε μέχρι το κέντρο.';else m='Κάνε κύκλους (τουλάχιστον ενάμισι) που στενεύουν σταδιακά προς το κέντρο.';
+  $('mf').innerHTML=`<div class="msg ${ok?'good':'bad'}">${m}</div>`}}
+
+/* ---------- 4. ΑΣΦΑΛΕΙΑ ---------- */
+const SF=[['Πάγος κατευθείαν στο γυμνό δέρμα',0,'Τοποθετείται πάνω σε υγρή πετσέτα.'],['Περιοχή με μειωμένη αισθητικότητα',0,'Δεν πρέπει να γίνεται κρυοθεραπεία εκεί.'],['Ασθενής με νόσο Raynaud, χωρίς ιατρική συμβουλή',0,'Αντένδειξη.'],['Υγρή πετσέτα ανάμεσα στο επίθεμα και το δέρμα',1,'Σωστό: διευκολύνει την επαφή και προστατεύει.'],['Σακούλα πάγου για 15–20 λεπτά',1,'Σωστός χρόνος εφαρμογής (ανάλογα με την περιοχή).'],['Ψυκτικό σπρέι από απόσταση 45 cm',1,'Σωστό.'],['Παιδί χρησιμοποιεί μόνο του το σύστημα Cryo-Cuff',0,'Μόνο υπό την επίβλεψη ενήλικα.'],['Τρύπημα του επιθέματος για να βγει το περιεχόμενο',0,'Αν τρυπήσει ή χαλάσει, πετάγεται αμέσως.'],['Έλεγχος αισθητικότητας κατά το δινόλουτρο',1,'Σωστό: αυτό προσέχει ο φυσικοθεραπευτής.'],['Τοποθέτηση των επιθεμάτων στην κατάψυξη του ψυγείου',0,'Τα επιθέματα του συστήματος δεν μπαίνουν στην κατάψυξη.']];
+let si=0,ss=0,sq=[];
+function safe(){sq=SF.slice().sort(()=>Math.random()-.5).slice(0,8);si=0;ss=0;sc()}
+function sc(){if(si>=8){S.safe=Math.max(S.safe,ss);save();app.innerHTML=head(1)+`<div class="panel"><h2>Σκορ: ${ss}/8</h2><p>${stars(Math.round(ss/8*3),3)}</p><button onclick="safe()">Ξαναπαίξε</button></div>`;return}
+ app.innerHTML=head(1)+`<div class="panel"><h3>${si+1}/8 – Μπορεί ή όχι;</h3><p style="font-size:1.25rem"><b>${sq[si][0]}</b></p><button onclick="sa(1)">✅ Μπορεί</button> <button class="alt" onclick="sa(0)">⛔ Όχι</button><div id="fb"></div></div>`}
+function sa(v){const ok=v==sq[si][1];if(ok)ss++;document.querySelectorAll('.panel button').forEach(b=>b.disabled=true);$('fb').innerHTML=`<div class="msg ${ok?'good':'bad'}">${ok?'Σωστά! ':'Λάθος. '}${sq[si][2]}</div><p><button onclick="si++;sc()">Επόμενο →</button></p>`}
+
+/* ---------- 5. ΒΙΝΤΕΟ ---------- */
+const V=[['Ψυκτικά σπρέι','Tx2D_7SkWpE',0],['Σπρέι σε trigger points','cD2OL_7-h2M',5],['Σπρέι: τεχνική ψεκασμού','WsGlAq-DESE',3],['Σύστημα Cryo-Cuff','LleSOTQ2pEk',0],['Παγομάλαξη','j1erX1qflc4',124],['Επιθέματα πάγου','x6beq7kGZIw',339],['Θαλασσοθεραπεία','bp01Lfj5Z5I',0]];
+function vids(){app.innerHTML=head(1)+`<div class="panel"><h2>Βίντεο από το βιβλίο</h2><div class="grid">${V.map((v,i)=>`<button class="card" onclick="pv(${i})"><b>▶ ${v[0]}</b></button>`).join('')}</div></div>`}
+function pv(i){const v=V[i];$('dt').textContent=v[0];$('dv').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v[1]}?start=${v[2]}" allowfullscreen title="${v[0]}"></iframe><p><a href="https://www.youtube.com/watch?v=${v[1]}&t=${v[2]}s" target="_blank" rel="noopener">Δεν παίζει; Άνοιγμα στο YouTube</a></p>`;$('dlg').showModal()}
+
+home();
+</script>
+</body>
+</html>
