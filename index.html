@@ -35,7 +35,7 @@ label{display:block;font-weight:600;margin-top:10px}
 input[type=range]{width:100%;accent-color:var(--rd)}
 select,input[type=text]{width:100%;font:inherit;padding:8px;border:3px solid var(--ink);border-radius:6px}
 svg,canvas{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:6px;background:#eaf6fd;touch-action:none}
-.count{background:var(--ink);color:#fff;border-radius:20px;padding:4px 14px;font-size:.95rem}
+.sel{outline:4px solid var(--rd)}.prog{height:22px;border:3px solid var(--ink);background:#fff;margin-top:8px}.prog i{display:block;height:100%;background:var(--cy)}.count{background:var(--ink);color:#fff;border-radius:20px;padding:4px 14px;font-size:.95rem}
 dialog{border:3px solid var(--ink);border-radius:6px;padding:12px;width:min(720px,94vw)}
 dialog iframe{width:100%;aspect-ratio:16/9;border:0}
 #certwrap{display:none}
@@ -43,20 +43,21 @@ dialog iframe{width:100%;aspect-ratio:16/9;border:0}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<noscript><p style="background:#fff;padding:12px">Χρειάζεται JavaScript για να παίξει το παιχνίδι.</p></noscript><main id="app"></main>
 <dialog id="dlg"><div class="bar"><b id="dt"></b><button class="alt" onclick="dlg.close();dv.innerHTML=''">Κλείσιμο</button></div><div id="dv"></div></dialog>
 <div id="certwrap"><h1 style="color:#0b5fb8;-webkit-text-stroke:0;text-shadow:none">Βεβαίωση</h1><p id="certtxt" style="font-size:1.6rem"></p></div>
 
 <script>
+window.onerror=(m,u,l)=>document.body.insertAdjacentHTML('afterbegin','<pre style="background:#fff;padding:8px;margin:0">Σφάλμα: '+m+' (γραμμή '+l+')</pre>');
 /* ===== ΡΥΘΜΙΣΕΙΣ – αλλάξτε εδώ ===== */
 const BOOK_URL='https://read.bookcreator.com/6nF6A6TY4mgQ7I9LeuGGynSwAif1/UpuN8OAgSZaAGFdO3YxMAQ/EoO8LPVqSdCR8vLFEGIuZQ';
 const COUNTER_NS='stergiadou-cryotherapy';   // όνομα μετρητή επισκέψεων (ένα μοναδικό όνομα)
 /* ================================== */
 const $=id=>document.getElementById(id),app=$('app');
-let S={quiz:0,spray:0,mass:0,safe:0};
+let S={quiz:0,spray:0,mass:0,safe:0,match:0,build:0};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('cryo')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('cryo',JSON.stringify(S))}catch(e){}};
-const pct=()=>Math.round((S.quiz/10+S.spray/2+S.mass+S.safe/8)/4*100);
+const pct=()=>Math.round((S.quiz/10+S.spray/2+S.mass+S.safe/8+S.match/5+S.build)/6*100);
 let visits=null;
 (async()=>{try{const seen=sessionStorage.getItem('v');
  const r=await fetch('https://api.counterapi.dev/v1/'+COUNTER_NS+'/visits'+(seen?'':'/up'));
@@ -74,7 +75,9 @@ function home(){
  <button class="card" onclick="spray(0)"><b>2. Ψέκασε σωστά!</b><small>Απόσταση και γωνία</small>${stars(S.spray,2)}</button>
  <button class="card" onclick="mass()"><b>3. Παγομάλαξη</b><small>Σχεδίασε τη σωστή κίνηση</small>${stars(S.mass,1)}</button>
  <button class="card" onclick="safe()"><b>4. Ασφάλεια</b><small>Μπορεί ή όχι;</small>${stars(Math.round(S.safe/8*3),3)}</button>
- <button class="card" onclick="vids()"><b>5. Βίντεο</b><small>Δες τις τεχνικές</small></button></div>
+ <button class="card" onclick="match()"><b>5. Τα αναγνωρίζετε;</b><small>Ταίριαξε μέσο και περιγραφή</small>${stars(Math.round(S.match/5*3),3)}</button>
+ <button class="card" onclick="build()"><b>6. Φτιάξε το επίθεμα</b><small>Σωστή σειρά και χρονόμετρο 20΄</small>${stars(S.build,1)}</button>
+ <button class="card" onclick="vids()"><b>7. Βίντεο</b><small>Δες τις τεχνικές</small></button></div>
  <div class="panel"><h2>Η πρόοδός σου: ${pct()}%</h2>
  <label for="nm">Όνομα για τη βεβαίωση</label><input type="text" id="nm" placeholder="Γράψε το όνομά σου">
  <p><button onclick="cert()">🏅 Εκτύπωση βεβαίωσης</button></p></div>`;
@@ -154,7 +157,27 @@ function sa(v){const ok=v==sq[si][1];if(ok)ss++;document.querySelectorAll('.pane
 
 /* ---------- 5. ΒΙΝΤΕΟ ---------- */
 const V=[['Ψυκτικά σπρέι','Tx2D_7SkWpE',0],['Σπρέι σε trigger points','cD2OL_7-h2M',5],['Σπρέι: τεχνική ψεκασμού','WsGlAq-DESE',3],['Σύστημα Cryo-Cuff','LleSOTQ2pEk',0],['Παγομάλαξη','j1erX1qflc4',124],['Επιθέματα πάγου','x6beq7kGZIw',339],['Θαλασσοθεραπεία','bp01Lfj5Z5I',0]];
-function vids(){app.innerHTML=head(1)+`<div class="panel"><h2>Βίντεο από το βιβλίο</h2><div class="grid">${V.map((v,i)=>`<button class="card" onclick="pv(${i})"><b>▶ ${v[0]}</b></button>`).join('')}</div></div>`}
+function vids(){const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);app.innerHTML=head(1)+`<div class="panel"><h2>Βίντεο από το βιβλίο</h2><div class="grid">${V.map((v,i)=>`<button class="card" onclick="pv(${i})"><b>▶ ${v[0]}</b></button>`).join('')}</div></div>
+ <div class="panel"><h2>Εκπαιδευτικά βίντεο</h2><p><a class="btn" target="_blank" rel="noopener" href="${yt('TED-Ed How do cold packs get cold so fast John Pollard')}">🎓 TED-Ed: How do cold packs get cold so fast?</a></p><p><a class="btn" target="_blank" rel="noopener" href="${yt('SciShow How Does Icing an Injury Help')}">🔬 SciShow: How Does Icing an Injury Help?</a></p>
+ <div class="msg"><b>Σκέψου κριτικά:</b> ο πάγος μειώνει τον πόνο, αλλά νεότερες μελέτες συζητούν αν επιταχύνει ή καθυστερεί την αποθεραπεία των οξέων τραυματισμών. Τι θα ρωτούσες έναν φυσικοθεραπευτή;</div></div>`}
+/* ---------- ΤΑ ΑΝΑΓΝΩΡΙΖΕΤΕ; ---------- */
+const MT=[['🧴','Ψυκτικό σπρέι','Ψεκάζεται από 45 cm, σε ορθή γωνία'],['🧊','Σακούλα με πάγο','Τριμμένος πάγος πάνω σε υγρή πετσέτα, 20΄'],['🟦','Επίθεμα gel','Μένει στη ψυκτική μονάδα τουλάχιστον 2 ώρες'],['🌀','Δινόλουτρο','Βύθιση σε παγωμένο νερό με δίνη'],['🦵','Cryo-Cuff','Βαρελάκι, σωλήνας και επίθεμα που αγκαλιάζει την άρθρωση']];
+let ms=null,mdone=0;
+function match(){ms=null;mdone=0;const sh=a=>a.sort(()=>Math.random()-.5),nm=sh(MT.map((m,i)=>[i,m[1]])),cl=sh(MT.map((m,i)=>[i,m]));
+ app.innerHTML=head(1)+`<div class="panel"><h2>Τα αναγνωρίζετε;</h2><p>Πάτα μια περιγραφή και μετά το σωστό όνομα.</p><div class="grid"><div>${cl.map(c=>`<button class="opt" data-c="${c[0]}" onclick="mc(this,'c')">${c[1][0]} ${c[1][2]}</button>`).join('')}</div><div>${nm.map(n=>`<button class="opt" data-n="${n[0]}" onclick="mc(this,'n')">${n[1]}</button>`).join('')}</div></div><div id="fb"></div></div>`}
+function mc(b,t){if(t=='c'){document.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');ms=b;return}
+ if(!ms){$('fb').innerHTML='<div class="msg">Διάλεξε πρώτα μια περιγραφή.</div>';return}
+ if(ms.dataset.c==b.dataset.n){ms.classList.remove('sel');ms.classList.add('good');b.classList.add('good');ms.disabled=b.disabled=true;ms=null;mdone++;S.match=Math.max(S.match,mdone);save();$('fb').innerHTML=mdone==5?'<div class="msg good">Τα αναγνώρισες όλα! 🎉</div>':'<div class="msg good">Σωστά!</div>'}
+ else $('fb').innerHTML='<div class="msg bad">Όχι ακριβώς, δοκίμασε ξανά.</div>'}
+/* ---------- ΦΤΙΑΞΕ ΤΟ ΕΠΙΘΕΜΑ ---------- */
+const BS=['Γέμισε μια πλαστική σακούλα με τριμμένο πάγο','Βρέξε μια πετσέτα','Τοποθέτησε τη σακούλα πάνω στην υγρή πετσέτα','Βάλε το επίθεμα στην περιοχή και ασφάλισέ το με ελαστικό επίδεσμο','Έλεγξε την αισθητικότητα και ξεκίνα χρονόμετρο 20΄'];
+let bn=0;
+function build(){bn=0;const o=BS.map((x,i)=>[i,x]).sort(()=>Math.random()-.5);
+ app.innerHTML=head(1)+`<div class="panel"><h2>Φτιάξε το επίθεμα πάγου</h2><p>Πάτα τα βήματα με τη σωστή σειρά.</p>${o.map(x=>`<button class="opt" data-s="${x[0]}" onclick="bs(this)">${x[1]}</button>`).join('')}<div id="fb"></div><div id="tm"></div></div>`}
+function bs(b){if(+b.dataset.s==bn){b.classList.add('good');b.disabled=true;bn++;$('fb').innerHTML=`<div class="msg good">Βήμα ${bn}/5 ✅</div>`;
+ if(bn==5){S.build=1;save();$('tm').innerHTML='<p><button onclick="tmr()">⏱ Ξεκίνα τα 20΄ (επιταχυνόμενα)</button></p><div class="prog"><i id="pb" style="width:0"></i></div><p id="tt"></p>'}}
+ else $('fb').innerHTML='<div class="msg bad">Όχι ακόμα — σκέψου τι χρειάζεται πρώτα.</div>'}
+function tmr(){let t=0;const iv=setInterval(()=>{if(!$('pb')){clearInterval(iv);return}t++;$('pb').style.width=t*5+'%';$('tt').textContent=t+'΄ από 20΄';if(t>=20){clearInterval(iv);$('tt').innerHTML='<b>Τέλος! Αφαίρεσε το επίθεμα και άφησε το δέρμα να ζεσταθεί.</b>'}},300)}
 function pv(i){const v=V[i];$('dt').textContent=v[0];$('dv').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v[1]}?start=${v[2]}" allowfullscreen title="${v[0]}"></iframe><p><a href="https://www.youtube.com/watch?v=${v[1]}&t=${v[2]}s" target="_blank" rel="noopener">Δεν παίζει; Άνοιγμα στο YouTube</a></p>`;$('dlg').showModal()}
 
 home();
